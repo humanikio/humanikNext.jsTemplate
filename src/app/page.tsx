@@ -1,5 +1,8 @@
 // Update this page (the content is just a fallback if you fail to update the page)
 
+// Only uncomment the line below if your page uses browser APIs (navigator, window, etc.)
+// export const dynamic = 'force-dynamic';
+
 const Index = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
