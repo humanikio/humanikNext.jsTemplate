@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+
+// Force dynamic rendering to prevent SSR issues with browser APIs
+export const dynamic = 'force-dynamic';
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
