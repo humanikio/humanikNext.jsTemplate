@@ -9,27 +9,19 @@ const compat = new FlatCompat({
   baseDirectory: __dirname,
 });
 
+const isPreview = process.env.VERCEL_ENV === "preview" || process.env.NEXT_PREVIEW === "1";
+
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {
-      // Allow unused variables during development and programmatic builds
-      "@typescript-eslint/no-unused-vars": "off",
-      
-      // Allow explicit any types for rapid prototyping
-      "@typescript-eslint/no-explicit-any": "off",
-      
-      // Allow unescaped entities in React components
-      "react/no-unescaped-entities": "off",
-      
-      // Make exhaustive deps a warning instead of error
-      "react-hooks/exhaustive-deps": "warn",
-      
-      // Allow img elements instead of Next.js Image component during development
-      "@next/next/no-img-element": "warn",
-      
-      // Allow console statements for debugging
-      "no-console": "off"
+      // Environment-aware rules: strict in prod, relaxed in preview
+      "@typescript-eslint/no-unused-vars": isPreview ? "off" : ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-explicit-any": isPreview ? "off" : "warn",
+      "react/no-unescaped-entities": isPreview ? "off" : "warn",
+      "react-hooks/exhaustive-deps": isPreview ? "warn" : "error",
+      "@next/next/no-img-element": isPreview ? "warn" : "error",
+      "no-console": isPreview ? "off" : ["warn", { allow: ["warn", "error"] }],
     }
   }
 ];
