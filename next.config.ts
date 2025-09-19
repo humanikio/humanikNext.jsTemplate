@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   
+  experimental: {
+    outputFileTracingRoot: process.cwd(), // Fix workspace root warnings
+  },
+  
   // Simple image configuration
   images: { 
     unoptimized: true,
