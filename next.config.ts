@@ -8,11 +8,10 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  
-  experimental: {
-    outputFileTracingRoot: process.cwd(), // Fix workspace root warnings
-  },
-  
+
+  // Moved from experimental in Next.js 15+
+  outputFileTracingRoot: process.cwd(),
+
   // Simple image configuration
   images: { 
     unoptimized: true,
