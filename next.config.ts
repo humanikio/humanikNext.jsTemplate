@@ -13,13 +13,13 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
 
   // Simple image configuration
-  images: { 
+  images: {
     unoptimized: true,
   },
 
   // Basic performance settings
   poweredByHeader: false,
-  
+
   // Flexible iframe embedding
   async headers() {
     return [
