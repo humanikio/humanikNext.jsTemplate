@@ -124,7 +124,7 @@ export class ZyloClient {
    * Exchange for scoped anon token
    */
   private async exchangeForScopedAnonToken(): Promise<TokenResponse> {
-    const endpoint = '/api/boot';
+    const endpoint = '/api/supabase/boot';
 
     const body: any = {};
 
@@ -143,7 +143,7 @@ export class ZyloClient {
     });
 
     if (!res.ok) {
-      throw new Error(`CP /api/boot failed: ${res.status} ${res.statusText}`);
+      throw new Error(`CP /api/supabase/boot failed: ${res.status} ${res.statusText}`);
     }
 
     return await res.json();
@@ -153,7 +153,7 @@ export class ZyloClient {
    * Exchange for user-scoped token
    */
   private async exchangeForUserScopedToken(userToken: string): Promise<TokenResponse> {
-    const endpoint = '/api/exchange-token';
+    const endpoint = '/api/supabase/exchange-token';
 
     const body: any = {};
 
@@ -174,7 +174,7 @@ export class ZyloClient {
     });
 
     if (!res.ok) {
-      throw new Error(`CP /api/exchange-token failed: ${res.status} ${res.statusText}`);
+      throw new Error(`CP /api/supabase/exchange-token failed: ${res.status} ${res.statusText}`);
     }
 
     return await res.json();
