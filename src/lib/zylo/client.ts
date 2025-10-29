@@ -42,6 +42,12 @@ export class ZyloClient {
   async boot(): Promise<void> {
     console.log('🚀 Zylo Client: Booting...');
 
+    // Proactively ensure tenant_users table exists (non-blocking)
+    this.ensureTenantUsersTableExists().catch((error) => {
+      console.warn('⚠️ Zylo Client: Failed to ensure tenant_users table exists', error);
+      // Don't fail boot if this fails - defensive checks in services will handle it
+    });
+
     // Try to restore token from storage first
     const stored = this.loadStoredToken();
     if (stored && !this.isTokenExpired(stored.expiry)) {
@@ -69,7 +75,63 @@ export class ZyloClient {
   }
 
   /**
+   * Sign up a new tenant user
+   * Uses SCOPED_ANON token for RLS-protected signup
+   */
+  async signUp(
+    email: string,
+    password: string,
+    userData?: {
+      full_name?: string;
+      username?: string;
+      avatar_url?: string;
+      metadata?: Record<string, any>;
+    }
+  ): Promise<void> {
+    console.log('📝 Zylo Client: Signing up new user...');
+
+    try {
+      // Step 1: Call Control Plane signup endpoint
+      const endpoint = '/api/supabase/tenant-users/signup';
+
+      const body: any = {
+        email,
+        password,
+        ...userData,
+      };
+
+      // Use signed context if available, otherwise use raw IDs
+      if (this.config.signedAppContext && this.config.signedAppContext.trim()) {
+        body.signedContext = this.config.signedAppContext;
+      } else {
+        body.tenantId = this.config.tenantId;
+        body.projectId = this.config.projectId;
+      }
+
+      const res = await fetch(`${this.config.controlPlaneUrl}${endpoint}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || `Signup failed: ${res.status} ${res.statusText}`);
+      }
+
+      console.log('✅ Zylo Client: User signed up successfully');
+
+      // Step 2: Automatically login the user
+      await this.login(email, password);
+    } catch (error) {
+      console.error('❌ Zylo Client: Signup failed', error);
+      throw error;
+    }
+  }
+
+  /**
    * Login user and upgrade to user-scoped token
+   * Modified to support tenant user authentication
    */
   async login(email: string, password: string): Promise<void> {
     console.log('🔐 Zylo Client: Logging in user...');
@@ -90,9 +152,9 @@ export class ZyloClient {
       throw new Error('No user token returned from Supabase');
     }
 
-    // Step 2: Try to exchange for user-scoped token with CP
+    // Step 2: Try to exchange for tenant-user-scoped token with CP
     try {
-      const tokenResponse = await this.exchangeForUserScopedToken(supabaseUserToken);
+      const tokenResponse = await this.exchangeForTenantUserScopedToken(supabaseUserToken);
       await this.setToken(tokenResponse.access_token, tokenResponse.expires_in);
       this.currentTokenType = 'USER_SCOPED';
       this.scheduleReexchange();
@@ -150,7 +212,7 @@ export class ZyloClient {
   }
 
   /**
-   * Exchange for user-scoped token
+   * Exchange for user-scoped token (legacy platform users)
    */
   private async exchangeForUserScopedToken(userToken: string): Promise<TokenResponse> {
     const endpoint = '/api/supabase/exchange-token';
@@ -178,6 +240,74 @@ export class ZyloClient {
     }
 
     return await res.json();
+  }
+
+  /**
+   * Exchange for tenant-user-scoped token
+   * This is the token exchange for tenant application users
+   */
+  private async exchangeForTenantUserScopedToken(userToken: string): Promise<TokenResponse> {
+    const endpoint = '/api/supabase/tenant-users/exchange-token';
+
+    const body: any = {};
+
+    if (this.config.signedAppContext && this.config.signedAppContext.trim()) {
+      body.signedContext = this.config.signedAppContext;
+    } else {
+      body.tenantId = this.config.tenantId;
+      body.projectId = this.config.projectId;
+    }
+
+    const res = await fetch(`${this.config.controlPlaneUrl}${endpoint}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${userToken}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok) {
+      throw new Error(
+        `CP /api/supabase/tenant-users/exchange-token failed: ${res.status} ${res.statusText}`
+      );
+    }
+
+    return await res.json();
+  }
+
+  /**
+   * Proactively ensure tenant_users table exists
+   * Called on boot to check/create table before any user operations
+   */
+  private async ensureTenantUsersTableExists(): Promise<void> {
+    const endpoint = '/api/supabase/tenant-users/ensure-table';
+
+    const body: any = {};
+
+    if (this.config.signedAppContext && this.config.signedAppContext.trim()) {
+      body.signedContext = this.config.signedAppContext;
+    } else {
+      body.tenantId = this.config.tenantId;
+      body.projectId = this.config.projectId;
+    }
+
+    const res = await fetch(`${this.config.controlPlaneUrl}${endpoint}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok) {
+      throw new Error(
+        `CP /api/supabase/tenant-users/ensure-table failed: ${res.status} ${res.statusText}`
+      );
+    }
+
+    const result = await res.json();
+    console.log('✅ Zylo Client: tenant_users table verified', result);
   }
 
   /**
@@ -256,7 +386,8 @@ export class ZyloClient {
           const userToken = session.data.session?.access_token;
 
           if (userToken) {
-            const tokenResponse = await this.exchangeForUserScopedToken(userToken);
+            // Try tenant user token exchange (current implementation)
+            const tokenResponse = await this.exchangeForTenantUserScopedToken(userToken);
             await this.setToken(tokenResponse.access_token, tokenResponse.expires_in);
             console.log('🔄 Zylo Client: Renewed USER_SCOPED token');
           } else {

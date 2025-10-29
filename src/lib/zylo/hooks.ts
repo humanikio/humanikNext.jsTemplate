@@ -39,6 +39,7 @@ export function useSupabase(): SupabaseClient {
  *
  * @example
  * const auth = useAuth();
+ * await auth.signUp('email@example.com', 'password', { full_name: 'John Doe' });
  * await auth.login('email@example.com', 'password');
  * const user = await auth.getCurrentUser();
  * await auth.logout();
@@ -46,6 +47,7 @@ export function useSupabase(): SupabaseClient {
 export function useAuth() {
   const client = useZylo();
   return {
+    signUp: client.signUp.bind(client),
     login: client.login.bind(client),
     logout: client.logout.bind(client),
     isAuthenticated: client.isAuthenticated.bind(client),
