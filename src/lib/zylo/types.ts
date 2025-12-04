@@ -1,27 +1,15 @@
-import { SupabaseClient } from '@supabase/supabase-js';
-
 /**
- * Token types in priority order (highest to lowest)
+ * Zylo Client Types
+ *
+ * Placeholder types for when Supabase client is redesigned
  */
-export type TokenType = 'USER_SCOPED' | 'SCOPED_ANON' | 'FALLBACK_ANON';
-
-/**
- * Response from Control Plane token exchange endpoints
- */
-export interface TokenResponse {
-  access_token: string;
-  expires_in: number; // seconds until expiry
-  token_type?: string;
-}
 
 /**
  * Zylo Client configuration
  */
 export interface ZyloConfig {
   controlPlaneUrl: string;
-  supabaseUrl: string;
-  supabaseAnonKey: string;
-  signedAppContext?: string; // Placeholder for future Ed25519 signed JWT
+  signedAppContext?: string;
   tenantId?: string;
   projectId?: string;
 }
@@ -30,15 +18,12 @@ export interface ZyloConfig {
  * Internal client state
  */
 export interface ZyloClientState {
-  token: string | null;
-  tokenExpiry: number | null; // timestamp in ms
-  currentTokenType: TokenType;
   isLoading: boolean;
   error: Error | null;
 }
 
 /**
- * Auth user from Supabase
+ * Auth user placeholder
  */
 export interface AuthUser {
   id: string;
@@ -50,18 +35,8 @@ export interface AuthUser {
  * React context value
  */
 export interface ZyloContextValue {
-  client: any; // Will be ZyloClient but avoiding circular ref
+  client: any;
   isLoading: boolean;
   error: Error | null;
-  tokenStatus: TokenStatus;
-}
-
-/**
- * Token status for debugging
- */
-export interface TokenStatus {
-  type: TokenType;
-  expiresAt: Date | null;
-  isExpired: boolean;
-  hasSignedContext: boolean;
+  isReady: boolean;
 }

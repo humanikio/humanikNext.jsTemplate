@@ -3,7 +3,7 @@
 import { createContext, useEffect, useState, ReactNode } from 'react';
 import { ZyloClient } from './client';
 import { getZyloConfig } from './config';
-import { ZyloContextValue, TokenStatus } from './types';
+import { ZyloContextValue } from './types';
 
 export const ZyloContext = createContext<ZyloContextValue | null>(null);
 
@@ -14,40 +14,27 @@ interface ZyloProviderProps {
 /**
  * Zylo Provider - Initializes and provides Zylo Client to the app
  *
- * Features:
- * - Auto-boots client on mount (attempts scoped anon, falls back to env anon)
- * - Provides client instance via React context
- * - Manages loading and error states
- * - Cleans up timers on unmount
+ * Note: Supabase integration has been removed.
+ * This provider now boots a stub client while backend is being redesigned.
  */
 export function ZyloProvider({ children }: ZyloProviderProps) {
   const [client] = useState(() => {
-    try {
-      const config = getZyloConfig();
-      return new ZyloClient(config);
-    } catch (error) {
-      console.error('Failed to initialize Zylo Client:', error);
-      throw error;
-    }
+    const config = getZyloConfig();
+    return new ZyloClient(config);
   });
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const [tokenStatus, setTokenStatus] = useState<TokenStatus>({
-    type: 'FALLBACK_ANON',
-    expiresAt: null,
-    isExpired: false,
-    hasSignedContext: false,
-  });
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     // Boot the client on mount
     client
       .boot()
       .then(() => {
-        setTokenStatus(client.getTokenStatus());
+        setIsReady(true);
         setIsLoading(false);
-        console.log('✅ Zylo Provider: Client booted successfully');
+        console.log('✅ Zylo Provider: Client ready');
       })
       .catch((err) => {
         console.error('❌ Zylo Provider: Boot failed', err);
@@ -55,51 +42,15 @@ export function ZyloProvider({ children }: ZyloProviderProps) {
         setIsLoading(false);
       });
 
-    // Cleanup: clear timers on unmount
+    // Cleanup on unmount
     return () => {
       client.cleanup();
     };
   }, [client]);
 
-  // Update token status periodically for debugging
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setTokenStatus(client.getTokenStatus());
-    }, 10000); // Every 10 seconds
-
-    return () => clearInterval(interval);
-  }, [client]);
-
-  // Show error state
-  if (error) {
-    return (
-      <div
-        style={{
-          padding: '20px',
-          margin: '20px',
-          backgroundColor: '#fee',
-          border: '1px solid #fcc',
-          borderRadius: '8px',
-          color: '#c33',
-        }}
-      >
-        <h2 style={{ margin: '0 0 10px 0', fontSize: '18px', fontWeight: 'bold' }}>
-          Zylo Client Error
-        </h2>
-        <p style={{ margin: '0', fontSize: '14px' }}>{error.message}</p>
-        <details style={{ marginTop: '10px', fontSize: '12px' }}>
-          <summary style={{ cursor: 'pointer' }}>Stack Trace</summary>
-          <pre style={{ marginTop: '10px', fontSize: '11px', overflow: 'auto' }}>
-            {error.stack}
-          </pre>
-        </details>
-      </div>
-    );
-  }
-
-  // Provide client to children
+  // Provide client to children (no error state blocking - let app render)
   return (
-    <ZyloContext.Provider value={{ client, isLoading, error, tokenStatus }}>
+    <ZyloContext.Provider value={{ client, isLoading, error, isReady }}>
       {children}
     </ZyloContext.Provider>
   );
