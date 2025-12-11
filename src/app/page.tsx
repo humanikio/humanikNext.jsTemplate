@@ -1,37 +1,92 @@
-export const dynamic = 'force-dynamic'
+/**
+ * Home Page
+ *
+ * Main landing page for the application
+ */
 
-export default function Index() {
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Rocket, Zap, Shield, Code } from 'lucide-react';
+
+export default function Home() {
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center max-w-2xl px-4">
-        <h1 className="text-4xl font-bold mb-4">Welcome to Your App</h1>
-        <p className="text-xl mb-6 text-gray-600">
-          This template is configured to be absolutely lenient - builds never fail on validation errors.
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-left">
-          <div className="p-4 bg-green-50 rounded-lg border border-green-200">
-            <h3 className="font-semibold text-green-800 mb-2">✅ Always Builds</h3>
-            <ul className="text-green-700 space-y-1">
-              <li>• TypeScript errors ignored</li>
-              <li>• ESLint warnings ignored</li>
-              <li>• Global error boundaries</li>
-              <li>• Asset type safety</li>
-            </ul>
-          </div>
-          <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
-            <h3 className="font-semibold text-blue-800 mb-2">🚀 Production Ready</h3>
-            <ul className="text-blue-700 space-y-1">
-              <li>• Next.js 15.5.2 App Router</li>
-              <li>• Vercel optimized</li>
-              <li>• SSR/SEO friendly</li>
-              <li>• Browser API protection</li>
-            </ul>
+    <div className="min-h-screen">
+      {/* Hero Section */}
+      <section className="container mx-auto flex min-h-screen flex-col items-center justify-center px-4 py-20">
+        <div className="text-center">
+          <h1 className="text-5xl font-bold tracking-tight sm:text-6xl lg:text-7xl">
+            Next.js Boilerplate
+          </h1>
+          <p className="mt-6 text-lg text-muted-foreground sm:text-xl lg:text-2xl">
+            Production-ready starter with TypeScript, Tailwind CSS, and Radix UI
+          </p>
+
+          <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:justify-center">
+            <Button size="lg" asChild>
+              <Link href="https://nextjs.org/docs" target="_blank">
+                Get Started
+              </Link>
+            </Button>
+            <Button size="lg" variant="outline" asChild>
+              <Link href="https://github.com" target="_blank">
+                View on GitHub
+              </Link>
+            </Button>
           </div>
         </div>
-        <p className="mt-6 text-gray-500">
-          Start building your amazing project here! This template will never fail builds due to validation errors.
-        </p>
-      </div>
+
+        {/* Features Grid */}
+        <div className="mt-20 grid w-full max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader>
+              <Rocket className="h-8 w-8 text-primary" />
+              <CardTitle className="mt-4">Fast Setup</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CardDescription>
+                Clone and start building in minutes with everything pre-configured
+              </CardDescription>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <Zap className="h-8 w-8 text-primary" />
+              <CardTitle className="mt-4">Modern Stack</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CardDescription>
+                Next.js 15, TypeScript, Tailwind CSS, and the latest tools
+              </CardDescription>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <Shield className="h-8 w-8 text-primary" />
+              <CardTitle className="mt-4">Best Practices</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CardDescription>
+                Error boundaries, loading states, and production patterns included
+              </CardDescription>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <Code className="h-8 w-8 text-primary" />
+              <CardTitle className="mt-4">Developer Ready</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CardDescription>
+                Custom hooks, utilities, and components to accelerate development
+              </CardDescription>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
     </div>
   );
 }

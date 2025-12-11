@@ -1,13 +1,17 @@
 {
-  "name": "elegant-flora-boutique-nextjs",
-  "version": "0.1.0",
+  "name": "next-js-boilerplate-zylo",
+  "version": "1.0.0",
   "private": true,
+  "description": "Production-ready Next.js 15 boilerplate with TypeScript, Tailwind CSS, and Radix UI",
+  "keywords": ["nextjs", "react", "typescript", "tailwindcss", "boilerplate", "starter"],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "lint:fix": "next lint --fix"
+    "lint:fix": "next lint --fix",
+    "type-check": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,css,md}\""
   },
   "dependencies": {
     "@eslint/eslintrc": "^3",
@@ -53,6 +57,7 @@
     "embla-carousel-react": "^8.6.0",
     "eslint": "^9",
     "eslint-config-next": "^15.5.7",
+    "framer-motion": "^11.18.2",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.525.0",
     "next": "^15.5.7",
@@ -69,6 +74,12 @@
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5",
     "vaul": "^1.1.2",
-    "zod": "^4.0.5"
+    "zod": "^4.0.5",
+    "zustand": "^5.0.2",
+    "axios": "^1.7.9"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "prettier-plugin-tailwindcss": "^0.6.11"
   }
 }
