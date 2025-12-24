@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Enable source maps for Designer Mode correlation
+  productionBrowserSourceMaps: true,
+
   // Absolutely lenient configuration - never fail builds
   typescript: {
     ignoreBuildErrors: true,
