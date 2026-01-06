@@ -1,19 +1,13 @@
 'use client';
 
 /**
- * Root Page - Auth Router
+ * Root Page
  *
- * Central routing hub that handles post-authentication navigation.
- * Shows loading animation while checking auth state, then:
- * - Authenticated users → redirect to /home
- * - Unauthenticated users → show landing page
- *
- * This simplifies auth flows - signup/login just redirect to /
- * and this page handles the routing logic.
+ * Landing page that shows:
+ * - Authenticated users → Welcome message with sign out
+ * - Unauthenticated users → Landing page with sign in/up buttons
  */
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -21,15 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Rocket, Zap, Shield, Code } from 'lucide-react';
 
 export default function RootPage() {
-  const router = useRouter();
-  const { user, loading } = useAuth();
-
-  // Redirect authenticated users to /home
-  useEffect(() => {
-    if (!loading && user) {
-      router.push('/home');
-    }
-  }, [user, loading, router]);
+  const { user, signOut, loading } = useAuth();
 
   // Show loading animation while checking auth
   if (loading) {
@@ -43,19 +29,28 @@ export default function RootPage() {
     );
   }
 
-  // If authenticated, show nothing (will redirect)
+  // Authenticated user view
   if (user) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Redirecting...</p>
-        </div>
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="space-y-1">
+            <CardTitle className="text-2xl">Welcome</CardTitle>
+            <CardDescription>
+              You are signed in as {user.email}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={signOut} variant="outline" className="w-full">
+              Sign out
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
-  // Show landing page for unauthenticated users
+  // Landing page for unauthenticated users
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
