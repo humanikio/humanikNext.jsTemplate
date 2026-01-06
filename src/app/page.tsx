@@ -1,15 +1,61 @@
+'use client';
+
 /**
- * Home Page
+ * Root Page - Auth Router
  *
- * Main landing page for the application
+ * Central routing hub that handles post-authentication navigation.
+ * Shows loading animation while checking auth state, then:
+ * - Authenticated users → redirect to /home
+ * - Unauthenticated users → show landing page
+ *
+ * This simplifies auth flows - signup/login just redirect to /
+ * and this page handles the routing logic.
  */
 
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useAuth } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Rocket, Zap, Shield, Code } from 'lucide-react';
 
-export default function Home() {
+export default function RootPage() {
+  const router = useRouter();
+  const { user, loading } = useAuth();
+
+  // Redirect authenticated users to /home
+  useEffect(() => {
+    if (!loading && user) {
+      router.push('/home');
+    }
+  }, [user, loading, router]);
+
+  // Show loading animation while checking auth
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // If authenticated, show nothing (will redirect)
+  if (user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
+          <p className="text-muted-foreground">Redirecting...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show landing page for unauthenticated users
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
@@ -24,13 +70,13 @@ export default function Home() {
 
           <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:justify-center">
             <Button size="lg" asChild>
-              <Link href="https://nextjs.org/docs" target="_blank">
+              <Link href="/signup">
                 Get Started
               </Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <Link href="https://github.com" target="_blank">
-                View on GitHub
+              <Link href="/login">
+                Sign In
               </Link>
             </Button>
           </div>
