@@ -9,16 +9,16 @@
  */
 
 import Link from 'next/link';
-import { useAuth } from '@/lib/auth';
+import { useAuthContext } from '@zylo/sdk-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Rocket, Zap, Shield, Code } from 'lucide-react';
 
 export default function RootPage() {
-  const { user, signOut, loading } = useAuth();
+  const { user, signOut, isLoading } = useAuthContext();
 
   // Show loading animation while checking auth
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">

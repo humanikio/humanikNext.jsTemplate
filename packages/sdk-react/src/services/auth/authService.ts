@@ -66,8 +66,8 @@ function getApiUrl(): string {
   }
 
   // 3. Try environment variable (works in Next.js, Vite, etc.)
-  if (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_BACKEND_URL) {
-    return process.env.NEXT_PUBLIC_BACKEND_URL;
+  if (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
   }
 
   // 4. Fall back to relative URLs (same-origin)
@@ -86,41 +86,6 @@ const STORAGE_KEYS = {
   ACCESS_TOKEN: 'zylo_access_token',
   REFRESH_TOKEN: 'zylo_refresh_token',
 } as const;
-
-/**
- * Decode a JWT payload without verification.
- * Used to extract claims like projectId for client-side validation.
- */
-function decodeJwtPayload(token: string): Record<string, unknown> | null {
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3) return null;
-
-    // Decode base64url to base64
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const payload = atob(base64);
-    return JSON.parse(payload);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Extract projectId from JWT access token.
- * The projectId is stored in app_metadata.project_id claim.
- */
-export function getProjectIdFromToken(accessToken: string): string | null {
-  const payload = decodeJwtPayload(accessToken);
-  if (!payload) return null;
-
-  // Check app_metadata.project_id (Supabase JWT structure)
-  const appMetadata = payload.app_metadata as Record<string, unknown> | undefined;
-  if (appMetadata?.project_id && typeof appMetadata.project_id === 'string') {
-    return appMetadata.project_id;
-  }
-
-  return null;
-}
 
 /**
  * Get stored session from localStorage
@@ -235,45 +200,8 @@ export class AuthServiceError extends Error {
     public readonly code: AuthErrorCode,
     public readonly details?: Record<string, unknown>
   ) {
-    super(getUserFriendlyMessage(message, code));
+    super(message);
     this.name = 'AuthServiceError';
-  }
-}
-
-/**
- * Map error codes/messages to user-friendly messages
- */
-function getUserFriendlyMessage(message: string, code: string): string {
-  // Check for common error patterns in message
-  if (message.includes('already been registered') || message.includes('already exists')) {
-    return 'An account with this email already exists. Please sign in instead.';
-  }
-  if (message.includes('Invalid login') || message.includes('invalid credentials')) {
-    return 'Invalid email or password. Please try again.';
-  }
-  if (message.includes('password') && (message.includes('weak') || message.includes('short'))) {
-    return 'Password is too weak. Please use at least 8 characters.';
-  }
-
-  // Check by error code
-  switch (code) {
-    case 'EMAIL_ALREADY_EXISTS':
-    case 'USER_ALREADY_EXISTS':
-      return 'An account with this email already exists. Please sign in instead.';
-    case 'INVALID_CREDENTIALS':
-      return 'Invalid email or password. Please try again.';
-    case 'WEAK_PASSWORD':
-      return 'Password is too weak. Please use at least 8 characters.';
-    case 'INVALID_EMAIL':
-      return 'Please enter a valid email address.';
-    case 'PROJECT_NOT_FOUND':
-      return 'Service configuration error. Please contact support.';
-    case 'INVALID_SIGNATURE':
-      return 'Authentication error. Please try again.';
-    case 'NETWORK_ERROR':
-      return 'Network error. Please check your connection and try again.';
-    default:
-      return message;
   }
 }
 

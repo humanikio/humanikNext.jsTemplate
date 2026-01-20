@@ -7,65 +7,37 @@
 ## Table of Contents
 
 1. [Overview](#overview)
-2. [Design Philosophy](#design-philosophy)
-3. [SDK Packages](#sdk-packages)
-4. [Frontend SDK (@zylo/sdk-react)](#frontend-sdk-zylosdk-react)
-5. [Backend SDK (@zylo/sdk)](#backend-sdk-zylosdk)
+2. [SDK Packages](#sdk-packages)
+3. [Frontend SDK (@zylo/sdk-react)](#frontend-sdk-zylosdk-react)
+4. [Backend SDK (@zylo/sdk)](#backend-sdk-zylosdk)
+5. [Authentication Flow](#authentication-flow)
 6. [Frontend ↔ Backend Contract](#frontend--backend-contract)
-7. [Feature Enablement Flow](#feature-enablement-flow)
-8. [Available Features](#available-features)
-9. [Protocol Enforcement](#protocol-enforcement)
-10. [User Freedom Zone](#user-freedom-zone)
-11. [Update Strategy](#update-strategy)
-12. [Agent Integration](#agent-integration)
+7. [Security Model](#security-model)
+8. [Building Auth UI](#building-auth-ui)
 
 ---
 
 ## Overview
 
-The Zylo SDK provides a unified interface for common backend functionality across user projects. It enables a "headless Wix" experience where an AI agent builds custom applications while leveraging pre-built, protocol-enforced features for common patterns like authentication, database access, file storage, and email.
+The Zylo SDK provides a minimal, focused interface for multi-tenant authentication across frontend and backend applications. It uses Supabase Auth with HMAC-signed requests for secure JWT minting.
 
 ### Key Principles
 
-- **Freedom with guardrails** - Users can build anything, but common features use SDK patterns
-- **Protocol enforcement** - SDK methods ensure security, consistency, and best practices
-- **Provider abstraction** - Swap Supabase for Firebase without code changes
-- **Updateable** - Publish new SDK version, all projects benefit
-- **Feature-gated** - Only enabled features are available (no dead code)
-
----
-
-## Design Philosophy
-
-### Why SDK over Baked-In Code?
-
-| Approach | Pros | Cons |
-|----------|------|------|
-| **Baked sleeper features** | Works offline, simple | Hard to update, bloated, dead code |
-| **Runtime injection** | Easy updates | Complex, magic, hard to debug |
-| **SDK packages** | Clean separation, updateable, type-safe | Requires package management |
-
-We chose **SDK packages** because:
-
-1. **Separation of concerns** - SDK is its own versioned package
-2. **Easy updates** - `npm update @zylo/sdk-react` updates all features
-3. **Type safety** - Full TypeScript support
-4. **No dead code** - Only enabled features are installed
-5. **Customizable** - Users can extend or override SDK behavior
+- **Minimal surface area** - Auth operations only, no unnecessary abstractions
+- **Direct control** - Build your own UI components using SDK functions
+- **Protocol enforcement** - HMAC signing ensures secure JWT minting
+- **Multi-tenant** - Project isolation via `project_id` in JWT claims
 
 ---
 
 ## SDK Packages
 
 ```
-@zylo/sdk-react          # Frontend SDK (React hooks, services, components)
-@zylo/sdk                # Backend SDK (Express middleware, database, services)
-@zylo/sdk-shared         # Shared types and utilities
+@zylo/sdk-react          # Frontend SDK (authService, ZyloProvider)
+@zylo/sdk-react-native   # React Native SDK (authService, ZyloProvider)
+@zylo/sdk                # Backend SDK (authServer, verifyAuth, requireAuth)
+@zylo/sdk-shared         # Shared types and endpoint constants
 ```
-
-### Package Registry
-
-SDK packages are published to npm (or private registry) and installed at deploy time based on enabled features.
 
 ---
 
@@ -75,142 +47,87 @@ SDK packages are published to npm (or private registry) and installed at deploy 
 
 ```
 @zylo/sdk-react/
-├── services/                    # API call layer
-│   ├── auth.service.ts          # authService.login(), logout(), getUser()
-│   ├── storage.service.ts       # storageService.upload(), getUrl()
-│   ├── email.service.ts         # emailService.send()
-│   └── index.ts
-│
-├── hooks/                       # React hooks (state + services)
-│   ├── useAuth.ts               # { user, login, logout, isLoading, error }
-│   ├── useUpload.ts             # { upload, progress, isUploading, error }
-│   ├── useZyloForm.ts           # Form state with validation
-│   ├── useQuery.ts              # Data fetching with caching
-│   └── index.ts
-│
-├── components/                  # Pre-built UI components (optional)
-│   ├── auth/
-│   │   ├── LoginForm.tsx        # Ready-to-use login form
-│   │   ├── SignupForm.tsx       # Ready-to-use signup form
-│   │   ├── AuthGuard.tsx        # Route protection wrapper
-│   │   └── UserMenu.tsx         # User avatar + dropdown
-│   ├── forms/
-│   │   ├── FormField.tsx        # Input with label, error, validation
-│   │   ├── FormBuilder.tsx      # Dynamic form from schema
-│   │   └── SubmitButton.tsx     # Loading state button
-│   ├── storage/
-│   │   ├── FileUploader.tsx     # Drag-drop file upload
-│   │   ├── ImagePicker.tsx      # Image selection with preview
-│   │   └── FileList.tsx         # Display uploaded files
-│   └── index.ts
-│
-├── providers/                   # React context providers
-│   ├── ZyloProvider.tsx         # Root provider (wraps all others)
-│   ├── AuthProvider.tsx         # Auth state context
-│   └── index.ts
-│
-├── utils/                       # Helper utilities
-│   ├── api-client.ts            # Configured axios instance
-│   └── validation.ts            # Common validation schemas
-│
-├── types/                       # TypeScript types
-│   ├── auth.types.ts
-│   ├── storage.types.ts
-│   └── index.ts
-│
-└── index.ts                     # Main exports
+├── services/
+│   └── auth/
+│       └── authService.ts    # signIn, signUp, signOut, etc.
+├── providers/
+│   ├── ZyloProvider.tsx      # Root provider with config
+│   └── AuthContext.tsx       # Auth state context (optional)
+└── index.ts                  # Main exports
 ```
 
-### Usage Examples
+### Exports
 
-#### Setup (in app layout)
+```typescript
+// Services
+export { authService, configureAuth, AuthServiceError } from '@zylo/sdk-react';
+
+// Providers (optional - for reactive state)
+export { ZyloProvider, useAuthContext } from '@zylo/sdk-react';
+
+// Types (re-exported from @zylo/sdk-shared)
+export type { ZyloAppUser, ZyloAuthSession } from '@zylo/sdk-react';
+```
+
+### Usage: Direct Service (Simple)
+
+```typescript
+import { authService, configureAuth } from '@zylo/sdk-react';
+
+// Optional: configure API URL (defaults to relative URLs)
+configureAuth({ apiUrl: 'https://api.myapp.com' });
+
+// Sign in
+const session = await authService.signIn(email, password);
+
+// Sign up
+const session = await authService.signUp(email, password, { displayName: 'John' });
+
+// Sign out
+await authService.signOut();
+
+// Check auth state (sync, from localStorage)
+const isLoggedIn = authService.isAuthenticated();
+const token = authService.getAccessToken();
+
+// Get session (async, with auto-refresh)
+const session = await authService.getSession();
+```
+
+### Usage: React Context (Reactive State)
 
 ```tsx
 // app/layout.tsx
 import { ZyloProvider } from '@zylo/sdk-react';
 
+const config = {
+  projectId: process.env.NEXT_PUBLIC_PROJECT_ID!,
+  environment: 'development',
+  features: { auth: { enabled: true } }
+};
+
 export default function RootLayout({ children }) {
   return (
-    <html>
-      <body>
-        <ZyloProvider>
-          {children}
-        </ZyloProvider>
-      </body>
-    </html>
+    <ZyloProvider config={config}>
+      {children}
+    </ZyloProvider>
   );
 }
-```
 
-#### Using Hooks
+// In components:
+import { useAuthContext } from '@zylo/sdk-react';
 
-```tsx
-// Using the auth hook
-import { useAuth } from '@zylo/sdk-react';
+function Profile() {
+  const { user, isLoading, signOut } = useAuthContext();
 
-function ProfilePage() {
-  const { user, logout, isLoading } = useAuth();
-
-  if (isLoading) return <Loading />;
+  if (isLoading) return <Spinner />;
   if (!user) return <Redirect to="/login" />;
 
   return (
     <div>
-      <h1>Welcome, {user.email}</h1>
-      <button onClick={logout}>Logout</button>
+      <p>Hello {user.email}</p>
+      <button onClick={signOut}>Sign Out</button>
     </div>
-  );
-}
-```
-
-#### Using Pre-built Components
-
-```tsx
-// Using SDK components (optional - for rapid development)
-import { LoginForm, AuthGuard } from '@zylo/sdk-react/components';
-
-function LoginPage() {
-  return (
-    <LoginForm
-      onSuccess={() => router.push('/dashboard')}
-      onError={(err) => toast.error(err.message)}
-    />
-  );
-}
-
-function ProtectedPage() {
-  return (
-    <AuthGuard fallback={<LoginPage />}>
-      <Dashboard />
-    </AuthGuard>
-  );
-}
-```
-
-#### Building Custom UI with Hooks
-
-```tsx
-// Custom login form using hooks (full control)
-import { useAuth } from '@zylo/sdk-react';
-import { Button, Input } from '@/components/ui';
-
-function CustomLoginForm() {
-  const { login, isLoading, error } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    await login(email, password);
-  };
-
-  return (
-    <form onSubmit={handleSubmit}>
-      <Input value={email} onChange={setEmail} placeholder="Email" />
-      <Input value={password} onChange={setPassword} type="password" />
-      {error && <p className="text-red-500">{error.message}</p>}
-      <Button loading={isLoading}>Login</Button>
-    </form>
   );
 }
 ```
@@ -223,166 +140,148 @@ function CustomLoginForm() {
 
 ```
 @zylo/sdk/
-├── core/                        # Core SDK functionality
-│   ├── ZyloSDK.ts               # Main SDK class
-│   ├── config.ts                # Configuration loader
-│   └── index.ts
-│
-├── auth/                        # Authentication module
-│   ├── middleware.ts            # zylo.auth.middleware()
-│   ├── routes.ts                # Auto-registered auth routes
-│   ├── providers/
-│   │   ├── supabase.ts          # Supabase auth provider
-│   │   └── firebase.ts          # Firebase auth provider
-│   └── index.ts
-│
-├── database/                    # Database module
-│   ├── client.ts                # zylo.db.from().select()
-│   ├── query-builder.ts         # Chainable query builder
-│   ├── providers/
-│   │   ├── supabase.ts          # Supabase database
-│   │   └── prisma.ts            # Prisma adapter
-│   └── index.ts
-│
-├── storage/                     # File storage module
-│   ├── client.ts                # zylo.storage.upload()
-│   ├── routes.ts                # Upload endpoints
-│   ├── providers/
-│   │   ├── supabase.ts          # Supabase storage
-│   │   └── s3.ts                # S3-compatible storage
-│   └── index.ts
-│
-├── email/                       # Email module
-│   ├── client.ts                # zylo.email.send()
-│   ├── providers/
-│   │   ├── resend.ts            # Resend provider
-│   │   └── sendgrid.ts          # SendGrid provider
-│   └── index.ts
-│
-├── types/                       # TypeScript types
-│   └── index.ts
-│
-└── index.ts                     # Main exports
+├── auth/
+│   ├── authServer.ts        # signUp, signIn, verifyToken, etc.
+│   └── verifyAuth.ts        # JWT verification + project check
+├── rateLimit/
+│   └── index.ts             # authRateLimit, apiRateLimit, strictRateLimit
+└── index.ts                 # Main exports
 ```
 
-### Usage Examples
-
-#### Setup (in server.ts)
+### Exports
 
 ```typescript
-// server.ts
-import express from 'express';
-import { ZyloSDK } from '@zylo/sdk';
+// Auth operations (HMAC-signed calls to Edge Function)
+export { authServer } from '@zylo/sdk';
 
-const app = express();
-const zylo = new ZyloSDK();
+// JWT verification (local, no network call)
+export { verifyAuth } from '@zylo/sdk';
 
-// Initialize SDK (reads zylo.config.json, sets up enabled features)
-await zylo.initialize(app);
-
-// SDK auto-registers routes for enabled features:
-// POST /zylo/auth/login
-// POST /zylo/auth/signup
-// GET  /zylo/auth/me
-// POST /zylo/storage/upload
-// etc.
-
-app.listen(process.env.PORT);
+// Rate limiting
+export { authRateLimit, apiRateLimit, strictRateLimit, rateLimit } from '@zylo/sdk';
 ```
 
-#### Using Auth Middleware
+### Usage: Auth Operations
 
 ```typescript
-import { zylo } from './zylo';
+import { authServer } from '@zylo/sdk';
 
-// Protect routes
-router.get('/api/v1/profile',
-  zylo.auth.middleware(),  // Requires authentication
-  async (req, res) => {
-    // req.user is guaranteed to exist
-    res.json({ user: req.user });
-  }
-);
+// In auth controller
+export async function signIn(req: Request, res: Response) {
+  const { email, password } = req.body;
+  const result = await authServer.signIn({ email, password });
+  res.json(result);
+}
 
-// Optional auth
-router.get('/api/v1/posts',
-  zylo.auth.optionalMiddleware(),  // Attaches user if present
-  async (req, res) => {
-    const posts = await getPosts(req.user?.id);
-    res.json({ posts });
-  }
-);
+export async function signUp(req: Request, res: Response) {
+  const { email, password, displayName } = req.body;
+  const result = await authServer.signUp({ email, password, displayName });
+  res.json(result);
+}
 ```
 
-#### Using Database
+### Usage: Protecting Routes
 
 ```typescript
-import { zylo } from './zylo';
+import { requireAuth } from '../middleware/requireAuth.js';
+import { apiRateLimit } from '@zylo/sdk';
 
-// Query builder
-const users = await zylo.db
-  .from('users')
-  .select('id', 'email', 'name')
-  .where({ active: true })
-  .orderBy('created_at', 'desc')
-  .limit(10);
+router.get('/api/items', apiRateLimit, requireAuth, async (req, res) => {
+  const { zyloUser, supabase } = req.auth!;
 
-// Insert
-const newUser = await zylo.db
-  .from('users')
-  .insert({ email: 'user@example.com', name: 'John' })
-  .returning('*');
+  // supabase client is RLS-authenticated
+  const { data } = await supabase.from('items').select('*');
 
-// Transaction
-await zylo.db.transaction(async (tx) => {
-  const user = await tx.from('users').insert({ email }).returning('*');
-  await tx.from('profiles').insert({ user_id: user.id });
+  res.json({ success: true, data });
 });
 ```
 
-#### Using Storage
+### Auth Context (req.auth)
 
 ```typescript
-import { zylo } from './zylo';
-
-// Upload file
-const { url, path } = await zylo.storage.upload({
-  bucket: 'avatars',
-  path: `users/${userId}/avatar.png`,
-  data: buffer,
-  contentType: 'image/png',
-});
-
-// Get public URL
-const publicUrl = zylo.storage.getPublicUrl({
-  bucket: 'avatars',
-  path: 'users/123/avatar.png',
-});
+interface AuthContext {
+  user: User;               // Supabase User object
+  zyloUser: ZyloAppUser;    // Formatted user with projectId
+  projectId: string;        // Verified project ID
+  supabase: SupabaseClient; // RLS-authenticated client
+}
 ```
+
+---
+
+## Authentication Flow
+
+### Sign Up / Sign In Flow
+
+```
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│   Browser   │────▶│  Frontend   │────▶│   Backend   │────▶│ Edge Func   │
+│             │     │ authService │     │  authServer │     │ (Supabase)  │
+└─────────────┘     └─────────────┘     └─────────────┘     └─────────────┘
+      │                    │                   │                   │
+      │ 1. Submit form     │                   │                   │
+      │───────────────────▶│                   │                   │
+      │                    │ 2. POST /api/auth │                   │
+      │                    │───────────────────▶                   │
+      │                    │                   │ 3. HMAC sign      │
+      │                    │                   │───────────────────▶
+      │                    │                   │                   │
+      │                    │                   │ 4. Verify HMAC,   │
+      │                    │                   │    create user,   │
+      │                    │                   │    return JWT     │
+      │                    │                   │◀───────────────────
+      │                    │ 5. Return JWT     │                   │
+      │                    │◀───────────────────                   │
+      │ 6. Store in        │                   │                   │
+      │    localStorage    │                   │                   │
+      │◀───────────────────│                   │                   │
+```
+
+### Protected API Call Flow
+
+```
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│   Browser   │────▶│  Frontend   │────▶│   Backend   │
+│             │     │             │     │ requireAuth │
+└─────────────┘     └─────────────┘     └─────────────┘
+      │                    │                   │
+      │ 1. API call with   │                   │
+      │    Bearer token    │                   │
+      │───────────────────▶│                   │
+      │                    │ 2. Forward to API │
+      │                    │───────────────────▶
+      │                    │                   │
+      │                    │ 3. requireAuth:   │
+      │                    │   - Verify JWT    │
+      │                    │   - Check project │
+      │                    │   - Call handler  │
+      │                    │                   │
+      │                    │ 4. Return data    │
+      │                    │◀───────────────────
+      │ 5. Display data    │                   │
+      │◀───────────────────│                   │
+```
+
+Key points:
+- Frontend calls backend API (not Edge Function directly)
+- Edge Function only used for JWT minting (signup/signin)
+- Protected routes use LOCAL JWT verification (no network call)
+- `project_id` in JWT `app_metadata` prevents cross-project access
 
 ---
 
 ## Frontend ↔ Backend Contract
 
-The SDK enforces a consistent API contract between frontend and backend.
-
 ### Auth Endpoints
 
 | Frontend Service | Backend Endpoint | Description |
 |-----------------|------------------|-------------|
-| `authService.login(email, password)` | `POST /zylo/auth/login` | User login |
-| `authService.signup(email, password)` | `POST /zylo/auth/signup` | User registration |
-| `authService.logout()` | `POST /zylo/auth/logout` | User logout |
-| `authService.getUser()` | `GET /zylo/auth/me` | Get current user |
-| `authService.refreshToken()` | `POST /zylo/auth/refresh` | Refresh JWT |
-
-### Storage Endpoints
-
-| Frontend Service | Backend Endpoint | Description |
-|-----------------|------------------|-------------|
-| `storageService.upload(file)` | `POST /zylo/storage/upload` | Upload file |
-| `storageService.delete(path)` | `DELETE /zylo/storage/:path` | Delete file |
-| `storageService.getUrl(path)` | `GET /zylo/storage/url/:path` | Get signed URL |
+| `authService.signIn(email, password)` | `POST /api/v1/auth/signin` | User login |
+| `authService.signUp(email, password)` | `POST /api/v1/auth/signup` | User registration |
+| `authService.signOut()` | `POST /api/v1/auth/signout` | User logout |
+| `authService.getSession()` | `GET /api/v1/auth/session` | Verify session |
+| `authService.refreshSession()` | `POST /api/v1/auth/refresh` | Refresh JWT |
+| `authService.sendPasswordResetEmail()` | `POST /api/v1/auth/reset-password` | Password reset |
 
 ### Response Format
 
@@ -392,7 +291,8 @@ All SDK endpoints return a consistent response format:
 // Success
 {
   success: true,
-  data: { ... },
+  session?: ZyloAuthSession,
+  user?: ZyloAppUser,
   message?: string
 }
 
@@ -400,8 +300,8 @@ All SDK endpoints return a consistent response format:
 {
   success: false,
   error: {
+    code: string,
     message: string,
-    code?: string,
     details?: any
   }
 }
@@ -409,328 +309,146 @@ All SDK endpoints return a consistent response format:
 
 ---
 
-## Feature Enablement Flow
+## Security Model
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                         FEATURE ENABLEMENT FLOW                              │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                              │
-│  1. User clicks "Enable Auth" in Zylo Dashboard                             │
-│                          ↓                                                   │
-│  2. Dashboard updates Firestore:                                            │
-│     projects/{projectId}/config.features.auth = { enabled: true }           │
-│                          ↓                                                   │
-│  3. Dashboard commits zylo.config.json to user's repo:                      │
-│     {                                                                        │
-│       "features": {                                                          │
-│         "auth": { "enabled": true, "provider": "supabase" }                 │
-│       }                                                                      │
-│     }                                                                        │
-│                          ↓                                                   │
-│  4. On next deploy, Runner reads zylo.config.json                           │
-│                          ↓                                                   │
-│  5. Runner installs required packages:                                       │
-│     npm install @zylo/sdk @zylo/sdk-react                                   │
-│                          ↓                                                   │
-│  6. Backend SDK auto-registers /zylo/auth/* routes                          │
-│                          ↓                                                   │
-│  7. Frontend SDK provides useAuth() hook                                     │
-│                          ↓                                                   │
-│  8. Agent builds UI using SDK hooks and components                          │
-│                                                                              │
-└─────────────────────────────────────────────────────────────────────────────┘
+### HMAC Signing
+
+1. Backend has `ZYLO_PROJECT_SECRET` (from Firestore)
+2. All auth requests to Edge Function are HMAC-SHA256 signed
+3. Edge Function verifies signature before minting JWT
+4. JWTs contain `project_id` in `app_metadata`
+
+### JWT Verification
+
+```typescript
+// In requireAuth middleware:
+1. Extract JWT from Authorization header
+2. Verify signature via supabase.auth.getUser(token)
+3. Extract project_id from app_metadata
+4. Compare to ZYLO_PROJECT_ID env var
+5. Reject if mismatch (prevents cross-project access)
 ```
 
-### zylo.config.json
+### Environment Variables
 
-This file lives in the project root and defines enabled features:
+**Backend (.env)**
+```
+ZYLO_PROJECT_ID=<project-id>
+ZYLO_PROJECT_SECRET=<from-firestore-secrets>
+SUPABASE_URL=<supabase-project-url>
+SUPABASE_ANON_KEY=<supabase-anon-key>
+```
 
-```json
-{
-  "projectId": "abc123",
-  "version": "1.0.0",
-  "features": {
-    "auth": {
-      "enabled": true,
-      "provider": "supabase",
-      "config": {
-        "requireEmailVerification": false,
-        "allowSocialLogin": true,
-        "socialProviders": ["google", "github"]
-      }
-    },
-    "database": {
-      "enabled": true,
-      "provider": "supabase"
-    },
-    "storage": {
-      "enabled": false
-    },
-    "email": {
-      "enabled": false
+**Frontend (.env.local)**
+```
+NEXT_PUBLIC_API_URL=<backend-api-url>
+NEXT_PUBLIC_PROJECT_ID=<project-id>
+```
+
+---
+
+## Building Auth UI
+
+The SDK provides auth functions - you build the UI. Here's a typical login form:
+
+```tsx
+'use client';
+import { useState } from 'react';
+import { authService } from '@zylo/sdk-react';
+import { useRouter } from 'next/navigation';
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      await authService.signIn(email, password);
+      router.push('/dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setLoading(false);
     }
   }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input
+        type="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder="Email"
+        required
+      />
+      <input
+        type="password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder="Password"
+        required
+      />
+      {error && <p className="error">{error}</p>}
+      <button type="submit" disabled={loading}>
+        {loading ? 'Signing in...' : 'Sign In'}
+      </button>
+    </form>
+  );
+}
+```
+
+### Session Storage
+
+The SDK automatically handles session storage:
+
+- Session stored in `localStorage` under `zylo_session`
+- Access token stored under `zylo_access_token`
+- Refresh token stored under `zylo_refresh_token`
+- Auto-refresh occurs when session is within 5 minutes of expiry
+
+### Making Authenticated API Calls
+
+```typescript
+import { authService } from '@zylo/sdk-react';
+
+async function fetchProtectedData() {
+  const response = await fetch('/api/items', {
+    headers: {
+      Authorization: `Bearer ${authService.getAccessToken()}`,
+    },
+  });
+  return response.json();
 }
 ```
 
 ---
 
-## Available Features
+## Rate Limiting
 
-### Auth
+Built-in rate limiters:
 
-| Capability | Frontend | Backend |
-|------------|----------|---------|
-| Login/Signup | `useAuth()`, `<LoginForm />` | `/zylo/auth/*` routes |
-| Session management | Auto token refresh | JWT middleware |
-| Social login | `useSocialLogin()` | OAuth handlers |
-| Password reset | `usePasswordReset()` | Email + token flow |
-| Route protection | `<AuthGuard />` | `zylo.auth.middleware()` |
+| Preset | Window | Max | Use Case |
+|--------|--------|-----|----------|
+| `authRateLimit` | 15 min | 10 | Login, signup, password reset |
+| `apiRateLimit` | 1 min | 100 | General API endpoints |
+| `strictRateLimit` | 1 min | 5 | Sensitive operations |
 
-### Database
-
-| Capability | Frontend | Backend |
-|------------|----------|---------|
-| CRUD operations | Via API calls | `zylo.db.from().*` |
-| Transactions | N/A | `zylo.db.transaction()` |
-| Raw SQL | N/A | `zylo.db.raw()` |
-| Type safety | Shared types | Full TypeScript |
-
-### Storage
-
-| Capability | Frontend | Backend |
-|------------|----------|---------|
-| File upload | `useUpload()`, `<FileUploader />` | `zylo.storage.upload()` |
-| Image handling | `<ImagePicker />` | Auto-resize, thumbnails |
-| Public URLs | `getPublicUrl()` | Signed URLs |
-| Bucket management | N/A | `zylo.storage.bucket()` |
-
-### Email
-
-| Capability | Frontend | Backend |
-|------------|----------|---------|
-| Send email | Via API | `zylo.email.send()` |
-| Templates | N/A | `zylo.email.template()` |
-| Providers | N/A | Resend, SendGrid |
-
----
-
-## Protocol Enforcement
-
-The SDK enforces best practices and security patterns.
-
-### What MUST Use SDK
-
-```typescript
-// ✅ CORRECT - Use SDK
-const { user } = await zylo.auth.verifyToken(token);
-const users = await zylo.db.from('users').select('*');
-await zylo.storage.upload({ bucket, path, data });
-
-// ❌ WRONG - Bypass SDK
-import { createClient } from '@supabase/supabase-js';
-const supabase = createClient(url, key);  // Direct access
-```
-
-### Why Enforce Protocol
-
-1. **Security** - SDK handles credential management, no hardcoded secrets
-2. **Consistency** - Standardized response formats, error handling
-3. **Abstraction** - Switch providers without code changes
-4. **Audit logging** - SDK can log all operations
-5. **Rate limiting** - SDK can enforce limits
-6. **Updates** - Security patches apply to all projects
-
-### Enforcement in Agent
-
-The Phoenix agent's prompt builder includes SDK documentation that:
-
-1. Shows correct SDK usage patterns
-2. Shows anti-patterns to avoid
-3. Only includes docs for enabled features
-4. Explains WHY protocol matters
-
----
-
-## User Freedom Zone
-
-The SDK provides a foundation, but users have complete freedom for:
-
-### Components
-
-```
-- Build any component using Radix UI / shadcn
-- No SDK components required
-- SDK components are just conveniences
-```
-
-### Business Logic
-
-```
-- Custom API endpoints alongside SDK routes
-- Custom database queries
-- Custom validation logic
-- Any npm package
-```
-
-### Styling
-
-```
-- Full Tailwind CSS control
-- Custom themes
-- Any CSS approach
-```
-
-### Pages/Routes
-
-```
-- Any Next.js routing structure
-- Custom layouts
-- Dynamic routes
-```
-
-### Example: SDK + Custom Code
-
-```typescript
-// Mix SDK with custom code
-import { zylo } from '@/zylo';
-import { customBusinessLogic } from '@/lib/custom';
-
-router.post('/api/v1/orders',
-  zylo.auth.middleware(),  // SDK auth
-  async (req, res) => {
-    const user = req.user;  // From SDK
-
-    // Custom business logic (user's code)
-    const order = await customBusinessLogic.createOrder({
-      userId: user.id,
-      items: req.body.items,
-    });
-
-    // SDK database
-    await zylo.db.from('orders').insert(order);
-
-    // SDK email
-    await zylo.email.send({
-      to: user.email,
-      template: 'order-confirmation',
-      data: { order },
-    });
-
-    res.json({ success: true, data: order });
-  }
-);
-```
-
----
-
-## Update Strategy
-
-### Publishing Updates
-
-```bash
-# Update SDK packages
-npm publish @zylo/sdk@1.1.0
-npm publish @zylo/sdk-react@1.1.0
-```
-
-### User Updates
-
-**Option A: Auto-update (recommended)**
-- On each deploy, runner runs `npm update @zylo/sdk*`
-- User always has latest SDK
-
-**Option B: Pinned versions**
-- User can pin version in package.json
-- Manual update via dashboard
-
-### Breaking Changes
-
-1. Semver for SDK packages
-2. Major versions require user opt-in
-3. Migration guides in docs
-4. Deprecation warnings before removal
-
----
-
-## Agent Integration
-
-The Phoenix agent (AI) uses the SDK by:
-
-### 1. Prompt Context
-
-The agent receives SDK documentation in its system prompt, including:
-
-- Available features for this project
-- Correct usage patterns
-- Anti-patterns to avoid
-- When to use SDK vs custom code
-
-### 2. Dynamic Context
-
-Only enabled features are included in the prompt:
-
-```typescript
-// In promptBuilder.ts
-if (config.features.auth?.enabled) {
-  sections.push(getAuthSdkDocs());
-}
-if (config.features.database?.enabled) {
-  sections.push(getDatabaseSdkDocs());
-}
-// Only enabled features → no context bloat
-```
-
-### 3. Agent Behavior
-
-The agent:
-- Uses SDK methods for enabled features
-- Builds custom components freely
-- Never hardcodes credentials
-- Never bypasses SDK for enabled features
-- Can suggest enabling features if needed
-
----
-
-## Next Steps
-
-1. **Create SDK packages** - Set up `@zylo/sdk` and `@zylo/sdk-react`
-2. **Implement auth feature** - First feature to validate architecture
-3. **Update templates** - Add SDK integration to boilerplates
-4. **Agent prompts** - Add SDK context to Phoenix agent
-5. **Dashboard UI** - Feature enablement interface
-
----
-
-## Appendix: Package Dependencies
-
-### Frontend (@zylo/sdk-react)
+Response when rate limited (HTTP 429):
 
 ```json
 {
-  "peerDependencies": {
-    "react": "^18.0.0 || ^19.0.0",
-    "next": "^14.0.0 || ^15.0.0"
-  },
-  "dependencies": {
-    "@zylo/sdk-shared": "^1.0.0",
-    "axios": "^1.6.0",
-    "zod": "^3.22.0"
-  }
-}
-```
-
-### Backend (@zylo/sdk)
-
-```json
-{
-  "peerDependencies": {
-    "express": "^4.18.0 || ^5.0.0"
-  },
-  "dependencies": {
-    "@zylo/sdk-shared": "^1.0.0",
-    "@supabase/supabase-js": "^2.38.0"
+  "success": false,
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "Too many requests. Please try again later.",
+    "retryAfter": 45
   }
 }
 ```

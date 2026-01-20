@@ -8,7 +8,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import type { ZyloConfig, FeatureKey, ZyloAppUser, ZyloAuthSession } from '@zylo/sdk-shared';
-import { authService, getProjectIdFromToken } from '../services/index.js';
+import { authService } from '../services/index.js';
 
 // ============================================================
 // Config Context
@@ -70,47 +70,14 @@ export function ZyloProvider({ config, children }: ZyloProviderProps) {
   const [session, setSession] = useState<ZyloAuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  /**
-   * Validate that a session belongs to the expected project.
-   * Returns true if valid, false if projectId doesn't match.
-   */
-  const validateSessionProject = useCallback((sessionToValidate: ZyloAuthSession): boolean => {
-    // If no projectId configured, skip validation (development mode)
-    if (!config.projectId || config.projectId === 'dev') {
-      return true;
-    }
-
-    const tokenProjectId = getProjectIdFromToken(sessionToValidate.accessToken);
-    if (!tokenProjectId) {
-      console.warn('[Zylo SDK] Could not extract projectId from JWT');
-      return true; // Allow if we can't validate (backwards compatibility)
-    }
-
-    if (tokenProjectId !== config.projectId) {
-      console.warn(
-        `[Zylo SDK] Session projectId mismatch. Expected: ${config.projectId}, Got: ${tokenProjectId}`
-      );
-      return false;
-    }
-
-    return true;
-  }, [config.projectId]);
-
   // Initialize auth state on mount
   useEffect(() => {
     const initAuth = async () => {
       try {
         const currentSession = await authService.getSession();
         if (currentSession) {
-          // Validate projectId before accepting session
-          if (validateSessionProject(currentSession)) {
-            setSession(currentSession);
-            setUser(currentSession.user);
-          } else {
-            // Clear invalid session
-            console.warn('[Zylo SDK] Clearing session due to projectId mismatch');
-            await authService.signOut();
-          }
+          setSession(currentSession);
+          setUser(currentSession.user);
         }
       } catch (error) {
         console.error('[Zylo SDK] Failed to initialize auth:', error);
@@ -124,7 +91,7 @@ export function ZyloProvider({ config, children }: ZyloProviderProps) {
     } else {
       setIsLoading(false);
     }
-  }, [config.features.auth?.enabled, validateSessionProject]);
+  }, [config.features.auth?.enabled]);
 
   // Config context value
   const configValue = useMemo<ZyloContextValue>(() => ({
@@ -137,37 +104,23 @@ export function ZyloProvider({ config, children }: ZyloProviderProps) {
     setIsLoading(true);
     try {
       const newSession = await authService.signIn(email, password);
-
-      // Validate projectId before accepting session
-      if (!validateSessionProject(newSession)) {
-        await authService.signOut();
-        throw new Error('Authentication failed: Invalid project credentials');
-      }
-
       setSession(newSession);
       setUser(newSession.user);
     } finally {
       setIsLoading(false);
     }
-  }, [validateSessionProject]);
+  }, []);
 
   const signUp = useCallback(async (email: string, password: string, metadata?: Record<string, unknown>) => {
     setIsLoading(true);
     try {
       const newSession = await authService.signUp(email, password, { metadata });
-
-      // Validate projectId before accepting session
-      if (!validateSessionProject(newSession)) {
-        await authService.signOut();
-        throw new Error('Registration failed: Invalid project credentials');
-      }
-
       setSession(newSession);
       setUser(newSession.user);
     } finally {
       setIsLoading(false);
     }
-  }, [validateSessionProject]);
+  }, []);
 
   const signOut = useCallback(async () => {
     setIsLoading(true);

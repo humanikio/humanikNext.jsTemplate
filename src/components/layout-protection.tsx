@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { useAuth } from '@/lib/auth';
+import { useAuthContext } from '@zylo/sdk-react';
 import { ProtectedRoute } from './protected-route';
 
 /**
@@ -40,46 +40,12 @@ interface LayoutProtectionProps {
  * Layout Protection wrapper
  *
  * Provides automatic route protection based on authentication state.
- * Uses Supabase client directly via AuthContext for real-time auth updates.
- *
- * ## How It Works
- *
- * 1. AuthProvider initializes and checks for existing Supabase session
- * 2. Session's projectId is validated against NEXT_PUBLIC_PROJECT_ID
- * 3. LayoutProtection reads auth state from useAuth() hook
- * 4. Routes are protected or allowed based on PUBLIC_ROUTES config
- *
- * ## Auth State Sources
- *
- * The auth state comes from Supabase client which:
- * - Persists session in localStorage
- * - Auto-refreshes tokens before expiry
- * - Fires onAuthStateChange on login/logout
- *
- * ## Routing Logic
- *
- * | Auth State    | Route Type | Action                        |
- * |---------------|------------|-------------------------------|
- * | Loading       | Any        | Show loading spinner          |
- * | Not Auth      | Protected  | Redirect to /login            |
- * | Not Auth      | Public     | Render page                   |
- * | Authenticated | Protected  | Render page                   |
- * | Authenticated | Public     | Redirect to AUTHENTICATED_HOME|
- *
- * ## Multi-Tenant Security
- *
- * JWT tokens contain projectId in app_metadata.project_id.
- * This is validated against NEXT_PUBLIC_PROJECT_ID on:
- * - Initial session load
- * - Each sign in/up
- * - Auth state changes
- *
- * If projectId doesn't match, session is cleared and user is logged out.
+ * Uses @zylo/sdk-react for auth state management.
  */
 export function LayoutProtection({ children }: LayoutProtectionProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, isLoading } = useAuthContext();
 
   // Check if current route is public
   const isPublicRoute = PUBLIC_ROUTES.some((route) => {
@@ -88,17 +54,16 @@ export function LayoutProtection({ children }: LayoutProtectionProps) {
 
   // Redirect authenticated users away from public routes (login, signup)
   useEffect(() => {
-    if (loading) return;
+    if (isLoading) return;
 
     // If authenticated and on a public auth route, redirect to home
     if (user && isPublicRoute && pathname !== '/') {
-      console.log('[LayoutProtection] Authenticated user on public route, redirecting to:', AUTHENTICATED_HOME);
       router.push(AUTHENTICATED_HOME);
     }
-  }, [user, loading, isPublicRoute, pathname, router]);
+  }, [user, isLoading, isPublicRoute, pathname, router]);
 
   // Show loading state while checking auth
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">

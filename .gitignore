@@ -44,3 +44,6 @@ next-env.d.ts
 
 # packages build output (built on install via pnpm)
 packages/*/dist/
+
+# Turbo
+.turbo/

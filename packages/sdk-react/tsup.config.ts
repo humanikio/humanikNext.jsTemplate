@@ -3,8 +3,6 @@ import { defineConfig } from 'tsup';
 export default defineConfig({
   entry: [
     'src/index.ts',
-    'src/hooks/index.tsx',
-    'src/components/index.tsx',
     'src/providers/index.tsx',
   ],
   format: ['esm'],

@@ -4,13 +4,13 @@
  * Protected Route Component
  *
  * Wraps content that requires authentication.
- * Uses Supabase client directly via authContext to check auth state.
+ * Uses @zylo/sdk-react for auth state.
  * Redirects to login if user is not authenticated.
  */
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth';
+import { useAuthContext } from '@zylo/sdk-react';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -19,21 +19,20 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children, redirectTo = '/login' }: ProtectedRouteProps) {
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, isLoading } = useAuthContext();
 
   useEffect(() => {
     // Wait for auth to finish loading
-    if (loading) return;
+    if (isLoading) return;
 
     // If no user after loading, redirect to login
     if (!user) {
-      console.log('[ProtectedRoute] No authenticated user, redirecting to:', redirectTo);
       router.push(redirectTo);
     }
-  }, [user, loading, router, redirectTo]);
+  }, [user, isLoading, router, redirectTo]);
 
   // Show loading state while checking auth
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">

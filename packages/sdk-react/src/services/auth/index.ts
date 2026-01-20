@@ -8,6 +8,5 @@ export {
   authService,
   configureAuth,
   AuthServiceError,
-  getProjectIdFromToken,
   type AuthService,
 } from './authService.js';

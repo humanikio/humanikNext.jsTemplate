@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/components/query-provider";
-import { AuthProvider } from "@/lib/auth";
+import { ZyloProvider } from "@zylo/sdk-react";
 import { LayoutProtection } from "@/components/layout-protection";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -38,7 +38,13 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <QueryProvider>
-          <AuthProvider>
+          <ZyloProvider
+            config={{
+              projectId: process.env.NEXT_PUBLIC_PROJECT_ID || '',
+              environment: (process.env.NODE_ENV as 'development' | 'production') || 'development',
+              features: { auth: { enabled: true } },
+            }}
+          >
             <ThemeProvider
               attribute="class"
               defaultTheme="light"
@@ -53,7 +59,7 @@ export default function RootLayout({
                 <Sonner />
               </TooltipProvider>
             </ThemeProvider>
-          </AuthProvider>
+          </ZyloProvider>
         </QueryProvider>
       </body>
     </html>

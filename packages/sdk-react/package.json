@@ -1,7 +1,7 @@
 {
   "name": "@zylo/sdk-react",
   "version": "0.1.0",
-  "description": "Zylo React SDK - Hooks, components, and providers for React/Next.js",
+  "description": "Zylo React SDK - Auth service and provider for React/Next.js",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -10,14 +10,6 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    },
-    "./hooks": {
-      "types": "./dist/hooks/index.d.ts",
-      "import": "./dist/hooks/index.js"
-    },
-    "./components": {
-      "types": "./dist/components/index.d.ts",
-      "import": "./dist/components/index.js"
     },
     "./providers": {
       "types": "./dist/providers/index.d.ts",
@@ -38,6 +30,7 @@
     "@zylo/sdk-shared": "workspace:*"
   },
   "devDependencies": {
+    "@types/node": "^20.0.0",
     "@types/react": "^19.0.0",
     "react": "^19.0.0",
     "tsup": "^8.3.0",
@@ -60,9 +53,7 @@
     "sdk",
     "react",
     "nextjs",
-    "hooks",
-    "auth",
-    "database"
+    "auth"
   ],
   "license": "MIT"
 }
