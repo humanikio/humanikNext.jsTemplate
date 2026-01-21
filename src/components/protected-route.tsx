@@ -4,13 +4,13 @@
  * Protected Route Component
  *
  * Wraps content that requires authentication.
- * Uses @zylo/sdk-react for auth state.
+ * Uses @zylo/auth-react for auth state.
  * Redirects to login if user is not authenticated.
  */
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuthContext } from '@zylo/sdk-react';
+import { useAuthContext } from '@zylo/auth-react';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;

@@ -1,7 +1,7 @@
 'use client';
 
-import { ZyloProvider as ZyloSDKProvider } from '@zylo/sdk-react';
-import type { ZyloConfig } from '@zylo/sdk-shared';
+import { ZyloProvider as ZyloSDKProvider } from '@zylo/auth-react';
+import type { ZyloConfig } from '@zylo/shared';
 
 const config: ZyloConfig = {
   projectId: process.env.NEXT_PUBLIC_PROJECT_ID ?? 'dev',

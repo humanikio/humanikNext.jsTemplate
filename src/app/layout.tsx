@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/components/query-provider";
-import { ZyloProvider } from "@zylo/sdk-react";
+import { ZyloProvider } from "@zylo/auth-react";
 import { LayoutProtection } from "@/components/layout-protection";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";

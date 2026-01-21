@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { useAuthContext } from '@zylo/sdk-react';
+import { useAuthContext } from '@zylo/auth-react';
 import { ProtectedRoute } from './protected-route';
 
 /**
@@ -40,7 +40,7 @@ interface LayoutProtectionProps {
  * Layout Protection wrapper
  *
  * Provides automatic route protection based on authentication state.
- * Uses @zylo/sdk-react for auth state management.
+ * Uses @zylo/auth-react for auth state management.
  */
 export function LayoutProtection({ children }: LayoutProtectionProps) {
   const pathname = usePathname();

@@ -9,7 +9,7 @@
  */
 
 import Link from 'next/link';
-import { useAuthContext } from '@zylo/sdk-react';
+import { useAuthContext } from '@zylo/auth-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Rocket, Zap, Shield, Code } from 'lucide-react';
