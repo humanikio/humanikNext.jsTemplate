@@ -3,7 +3,6 @@
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAuthContext } from '@zylo/auth-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,7 +17,6 @@ import {
 
 export default function SignupPage() {
   const router = useRouter();
-  const { signUp, isLoading } = useAuthContext();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -42,16 +40,15 @@ export default function SignupPage() {
     setIsSubmitting(true);
 
     try {
-      await signUp(email, password);
-      router.push('/home');
+      // TODO: Implement auth
+      console.log('Signup attempt:', email);
+      router.push('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign up failed');
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  const loading = isLoading || isSubmitting;
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
@@ -73,7 +70,7 @@ export default function SignupPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                disabled={loading}
+                disabled={isSubmitting}
               />
             </div>
             <div className="space-y-2">
@@ -84,7 +81,7 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                disabled={loading}
+                disabled={isSubmitting}
                 minLength={8}
               />
             </div>
@@ -96,7 +93,7 @@ export default function SignupPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                disabled={loading}
+                disabled={isSubmitting}
               />
             </div>
             {error && (
@@ -106,8 +103,8 @@ export default function SignupPage() {
             )}
           </CardContent>
           <CardFooter className="flex flex-col space-y-4">
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Creating account...' : 'Sign up'}
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? 'Creating account...' : 'Sign up'}
             </Button>
             <p className="text-sm text-muted-foreground text-center">
               Already have an account?{' '}

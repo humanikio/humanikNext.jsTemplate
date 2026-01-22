@@ -3,54 +3,15 @@
 /**
  * Root Page
  *
- * Landing page that shows:
- * - Authenticated users → Welcome message with sign out
- * - Unauthenticated users → Landing page with sign in/up buttons
+ * Landing page for the application.
  */
 
 import Link from 'next/link';
-import { useAuthContext } from '@zylo/auth-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Rocket, Zap, Shield, Code } from 'lucide-react';
 
 export default function RootPage() {
-  const { user, signOut, isLoading } = useAuthContext();
-
-  // Show loading animation while checking auth
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Authenticated user view
-  if (user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl">Welcome</CardTitle>
-            <CardDescription>
-              You are signed in as {user.email}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={signOut} variant="outline" className="w-full">
-              Sign out
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  // Landing page for unauthenticated users
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
