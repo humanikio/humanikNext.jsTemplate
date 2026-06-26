@@ -2,7 +2,7 @@
   "name": "zylo-nextjs-boilerplate",
   "version": "1.0.0",
   "private": true,
-  "description": "Zylo Next.js Boilerplate with SDK",
+  "description": "Zylo Next.js container boilerplate (App Router + Tailwind)",
   "keywords": ["nextjs", "react", "typescript", "tailwindcss", "zylo"],
   "scripts": {
     "dev": "next dev",
@@ -62,7 +62,7 @@
     "framer-motion": "^11.18.2",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.525.0",
-    "next": "^15.5.7",
+    "next": "15.5.7",
     "next-themes": "^0.4.6",
     "react": "19.1.0",
     "react-day-picker": "^9.8.0",
